@@ -1,1 +1,90 @@
-<\!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ツンデレキャラと暮らす日常シミュレーター</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Noto Sans JP',sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem}h1{font-size:2.5rem;margin-bottom:.5rem}.sub{color:#94a3b8;margin-bottom:2rem}.badge{display:inline-block;padding:.4rem 1rem;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.3);border-radius:999px;color:#38bdf8;font-size:.85rem;margin-bottom:1.5rem}.desc{max-width:400px;color:#94a3b8;line-height:1.8}.wip{margin-top:2rem;padding:1rem 2rem;background:rgba(255,255,255,.05);border-radius:8px;font-size:.85rem;color:#64748b}</style></head><body><div style="font-size:4rem;margin-bottom:1rem">🚧</div><h1>💢 ツンデレシム ツンデレキャラと暮らす日常シミュレーター</h1><p class="sub">tsundere-sim</p><div class="badge">開発中</div><p class="desc">このアプリは現在開発中です。もうすぐ遊べるようになります！</p><div class="wip">🛠 Under Construction — Coming Soon</div></body></html>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ツンデレシミュレーター</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:linear-gradient(135deg,#1a0a1e,#2d1233,#1a0a1e);color:#e2e8f0;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+.container{max-width:480px;width:100%;padding:1rem;display:flex;flex-direction:column;height:100vh}
+h1{text-align:center;font-size:1.4rem;color:#f472b6;margin:.5rem 0}
+.affection-bar{background:rgba(0,0,0,.3);border-radius:12px;height:24px;margin:.5rem 0;overflow:hidden;position:relative;border:1px solid rgba(244,114,182,.2)}
+.affection-fill{height:100%;background:linear-gradient(90deg,#6366f1,#ec4899);border-radius:12px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.affection-text{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:.7rem;font-weight:bold}
+.mood{text-align:center;font-size:.8rem;color:#f472b6;margin-bottom:.5rem}
+.chat-area{flex:1;overflow-y:auto;padding:.5rem;display:flex;flex-direction:column;gap:.5rem}
+.bubble{max-width:85%;padding:.7rem 1rem;border-radius:16px;font-size:.9rem;line-height:1.5;animation:popIn .3s ease}
+@keyframes popIn{from{opacity:0;transform:scale(.9) translateY(5px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.bubble.char{align-self:flex-start;background:linear-gradient(135deg,rgba(244,114,182,.15),rgba(168,85,247,.15));border:1px solid rgba(244,114,182,.2);border-bottom-left-radius:4px}
+.bubble.player{align-self:flex-end;background:rgba(99,102,241,.2);border:1px solid rgba(99,102,241,.2);border-bottom-right-radius:4px}
+.char-portrait{text-align:center;font-size:3rem;margin:.5rem 0}
+.char-name{text-align:center;font-size:.75rem;color:#a78bfa;margin-bottom:.3rem}
+.choices{display:flex;flex-direction:column;gap:.4rem;padding:.5rem;border-top:1px solid rgba(255,255,255,.05)}
+.choice-btn{background:rgba(255,255,255,.06);border:1px solid rgba(244,114,182,.15);color:#e2e8f0;padding:.6rem 1rem;border-radius:12px;cursor:pointer;font-size:.85rem;text-align:left;transition:all .2s}
+.choice-btn:hover{background:rgba(244,114,182,.1);transform:translateX(4px);border-color:rgba(244,114,182,.3)}
+.typing{color:#94a3b8;font-size:.8rem;padding:.3rem .8rem;animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.reset-btn{background:none;border:1px solid rgba(244,114,182,.2);color:#f472b6;padding:.3rem .8rem;border-radius:8px;cursor:pointer;font-size:.7rem;margin:.3rem auto;transition:all .2s}
+.reset-btn:hover{background:rgba(244,114,182,.1)}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>ツンデレシミュレーター</h1>
+<div class="char-portrait" id="portrait">😤</div>
+<div class="char-name">ツンデレちゃん (好感度: <span id="levelName">ツンツン</span>)</div>
+<div class="affection-bar"><div class="affection-fill" id="affBar" style="width:10%"></div><div class="affection-text" id="affText">好感度: 10</div></div>
+<div class="mood" id="mood">機嫌: ふつう</div>
+<div class="chat-area" id="chat"></div>
+<div class="choices" id="choices"></div>
+<button class="reset-btn" onclick="resetGame()">最初からやり直す</button>
+</div>
+<script>
+let affection=10,chatLog=[];
+const LEVELS=[{min:0,name:'ツンツン',portrait:'😤'},{min:20,name:'少し気になる',portrait:'😒'},{min:40,name:'友達…かも',portrait:'😐'},{min:60,name:'特別な存在',portrait:'😊'},{min:80,name:'デレデレ',portrait:'🥰'}];
+const SCENARIOS=[
+  {situation:'朝、教室で会った',responses:[
+    {text:'おはよう！今日もかわいいね',aff:5,tsun:'は？朝からキモいんだけど…',dere:'お、おはよ…別にあんたに言われなくても知ってるし…'},
+    {text:'おはよう、宿題見せて',aff:-5,tsun:'はぁ？自分でやれっての！…ったく',dere:'もう…しょうがないなぁ。特別だよ？'},
+    {text:'(無言で通り過ぎる)',aff:-3,tsun:'…ちょっと！無視すんなし！',dere:'あ…おはよう、くらい言ってよ…バカ'}]},
+  {situation:'お昼休み、弁当を食べていると…',responses:[
+    {text:'一緒に食べない？',aff:8,tsun:'別にいいけど…空いてる席がここしかないだけだからね！',dere:'うん！…じゃなくて、まぁいいよ。隣座るだけだし'},
+    {text:'それ美味しそうだね',aff:4,tsun:'見るな！…あげないからね',dere:'…一口だけなら、あげてもいいけど'},
+    {text:'自分の弁当を見せびらかす',aff:-2,tsun:'別に羨ましくないし。あたしのだって美味しいし！',dere:'ずるい…あたしにも作ってよ…あっ今の忘れて！'}]},
+  {situation:'放課後、雨が降ってきた',responses:[
+    {text:'傘に入る？',aff:10,tsun:'…濡れたくないだけだから。勘違いしないで',dere:'あ、ありがと…近い…けど、いいよ'},
+    {text:'走って帰ろう！',aff:3,tsun:'はぁ？バカじゃないの…ったく、待ちなさいよ！',dere:'もう…手、繋いでいい？…転ぶと危ないから！'},
+    {text:'じゃあね、また明日',aff:-8,tsun:'…勝手にすれば。べ、別に待ってないし',dere:'えっ…帰っちゃうの？…あたしの傘、ないんだけど…'}]},
+  {situation:'休日、偶然街で会った',responses:[
+    {text:'デートみたいだね',aff:7,tsun:'っ！バカ！違うし！たまたまだし！',dere:'で、デート…そう、かな…えへへ'},
+    {text:'買い物付き合うよ',aff:6,tsun:'頼んでないし！…でも荷物持ちくらいなら許可する',dere:'ほんと？やった…じゃなくて、まぁいいよ'},
+    {text:'友達と待ち合わせなんだ',aff:-6,tsun:'ふーん。そう。別にどうでもいいし。早く行けば？',dere:'そっか…楽しんで来てね…あたしは関係ないけど'}]},
+  {situation:'テスト前日',responses:[
+    {text:'一緒に勉強しよう',aff:8,tsun:'あんたに教える義理はないけど…まぁ教えてあげてもいい',dere:'うん！あ、じゃなくて…しょうがないなぁ'},
+    {text:'ノート貸して',aff:-4,tsun:'自分で取りなさいよ！…次はちゃんとしなさい',dere:'もう…いつもこれなんだから。はい、大事に使ってよ'},
+    {text:'テスト余裕でしょ',aff:0,tsun:'あんたはね…あたしは心配してるのに…なんでもない',dere:'余裕じゃないもん…一緒に勉強してほしかった…なんでもない！'}]},
+  {situation:'文化祭の準備中',responses:[
+    {text:'二人で飾り付けしよう',aff:9,tsun:'他の人がいないだけでしょ…まぁいいけど',dere:'二人きり…ドキドキする…って、しないし！'},
+    {text:'疲れた、休憩しない？',aff:4,tsun:'サボんな！…でもジュースくらい買ってきてあげる',dere:'うん、ちょっと休もうか。はい、お茶'},
+    {text:'他の人手伝ってくるね',aff:-5,tsun:'好きにすれば。あたしは一人で大丈夫だし…',dere:'行かないで…じゃなくて、早く戻ってきなさいよ'}]},
+  {situation:'クリスマスイブの夜',responses:[
+    {text:'プレゼント、受け取って',aff:12,tsun:'は？なにこれ…別に嬉しくないし…ありがと',dere:'え…あたしに？…大事にする。ありがとう、大好き…'},
+    {text:'メリークリスマス！',aff:5,tsun:'ふん、ただの商業イベントでしょ…メリークリスマス…',dere:'メリークリスマス！今日は特別だね…えへへ'},
+    {text:'今日は特に用事ないな',aff:-10,tsun:'…そう。あたしもないし。じゃあね…バカ',dere:'嘘…今日くらい一緒にいてよ…ばか…'}]}
+];
+let currentScenario=0,usedScenarios=[];
+function getLevel(){let l=LEVELS[0];for(const lv of LEVELS)if(affection>=lv.min)l=lv;return l}
+function isDere(){return affection>=50}
+function updateUI(){const lv=getLevel();affection=Math.max(0,Math.min(100,affection));document.getElementById('affBar').style.width=affection+'%';document.getElementById('affText').textContent='好感度: '+affection;document.getElementById('levelName').textContent=lv.name;document.getElementById('portrait').textContent=lv.portrait;const moods=['最悪','不機嫌','ふつう','ご機嫌','ラブラブ'];const mi=Math.min(4,Math.floor(affection/25));document.getElementById('mood').textContent='機嫌: '+moods[mi]}
+function addBubble(text,type){const chat=document.getElementById('chat');const div=document.createElement('div');div.className='bubble '+type;div.textContent=text;chat.appendChild(div);chat.scrollTop=chat.scrollHeight}
+function showScenario(){if(usedScenarios.length>=SCENARIOS.length)usedScenarios=[];let idx;do{idx=Math.floor(Math.random()*SCENARIOS.length)}while(usedScenarios.includes(idx));usedScenarios.push(idx);currentScenario=idx;const s=SCENARIOS[idx];addBubble('【'+s.situation+'】','char');const ch=document.getElementById('choices');ch.innerHTML=s.responses.map((r,i)=>`<button class="choice-btn" onclick="choose(${i})">${r.text}</button>`).join('')}
+function choose(i){const s=SCENARIOS[currentScenario];const r=s.responses[i];addBubble(r.text,'player');document.getElementById('choices').innerHTML='<div class="typing">入力中...</div>';affection=Math.max(0,Math.min(100,affection+r.aff));setTimeout(()=>{const reply=isDere()?r.dere:r.tsun;addBubble(reply,'char');updateUI();if(affection>=100){document.getElementById('choices').innerHTML='<div style="text-align:center;color:#f472b6;padding:1rem">💕 好感度MAX！ツンデレちゃんは完全にデレました！<br><button class="reset-btn" onclick="resetGame()" style="margin-top:.5rem">もう一度遊ぶ</button></div>';return}
+setTimeout(showScenario,800)},1200)}
+function resetGame(){affection=10;chatLog=[];usedScenarios=[];document.getElementById('chat').innerHTML='';updateUI();addBubble('な、なによ。あんたと話すことなんてないんだけど…','char');setTimeout(showScenario,600)}
+updateUI();
+addBubble('な、なによ。あんたと話すことなんてないんだけど…','char');
+setTimeout(showScenario,600);
+</script>
+</body>
+</html>
